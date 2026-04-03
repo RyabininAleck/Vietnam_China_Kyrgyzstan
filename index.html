@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0a0c10" />
+  <meta name="color-scheme" content="dark" />
+  <title>Journey: Vietnam — China — Kyrgyzstan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <style>
+    :root {
+      --bg-base: #06080c;
+      --bg-elevated: #0e1118;
+      --bg-card: #12161f;
+      --bg-card-hover: #171c28;
+      --stroke: rgba(255, 255, 255, 0.08);
+      --stroke-strong: rgba(255, 255, 255, 0.14);
+      --text: #f4f6fa;
+      --text-secondary: #9aa3b5;
+      --text-tertiary: #6b7289;
+      --accent-rail: #3ecfc9;
+      --accent-rail-dim: rgba(62, 207, 201, 0.14);
+      --accent-air: #f0b429;
+      --accent-air-dim: rgba(240, 180, 41, 0.16);
+      --accent-car: #a78bfa;
+      --accent-car-dim: rgba(167, 139, 250, 0.18);
+      --link: #7cb8ff;
+      --link-hover: #a8d0ff;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+      --shadow-md: 0 8px 32px rgba(0, 0, 0, 0.55);
+      --shadow-glow: 0 0 80px rgba(62, 207, 201, 0.06);
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+      --font-display: "Outfit", var(--font-sans);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --header-gradient: radial-gradient(
+          120% 80% at 100% 0%,
+          rgba(62, 207, 201, 0.12) 0%,
+          transparent 55%
+        ),
+        radial-gradient(80% 60% at 0% 100%, rgba(240, 180, 41, 0.08) 0%, transparent 50%);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 0.9375rem;
+      line-height: 1.55;
+      background: var(--bg-base);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* —— Header —— */
+    .site-header {
+      position: relative;
+      overflow: hidden;
+      border-bottom: 1px solid var(--stroke);
+      background: var(--bg-elevated);
+      background-image: var(--header-gradient);
+    }
+
+    .site-header::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 60%, rgba(6, 8, 12, 0.65));
+      pointer-events: none;
+    }
+
+    .site-header__inner {
+      position: relative;
+      z-index: 1;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 4vw, 2.5rem);
+    }
+
+    .site-header__eyebrow {
+      font-family: var(--font-display);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-rail);
+      margin: 0 0 0.5rem;
+    }
+
+    .site-header h1 {
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 3.5vw, 2rem);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.5rem;
+      max-width: 28ch;
+    }
+
+    .site-header__lead {
+      margin: 0;
+      max-width: 52ch;
+      color: var(--text-secondary);
+      font-size: 0.9375rem;
+    }
+
+    /* —— Main grid —— */
+    .layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(300px, 380px) 1fr;
+      min-height: 0;
+      max-width: 1440px;
+      margin: 0 auto;
+      width: 100%;
+      gap: 0;
+    }
+
+    @media (max-width: 960px) {
+      .layout {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(280px, 38vh) minmax(52vh, 1fr);
+      }
+    }
+
+    /* —— Itinerary sidebar —— */
+    .itinerary {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: clamp(1rem, 2.5vw, 1.5rem);
+      padding-right: clamp(0.75rem, 2vw, 1.25rem);
+      border-right: 1px solid var(--stroke);
+      background: var(--bg-base);
+    }
+
+    @media (max-width: 960px) {
+      .itinerary {
+        border-right: none;
+        border-bottom: 1px solid var(--stroke);
+        order: 2;
+        max-height: none;
+      }
+    }
+
+    .itinerary__head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      flex-shrink: 0;
+    }
+
+    .itinerary__title {
+      font-family: var(--font-display);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin: 0;
+    }
+
+    .itinerary__scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-right: 0.35rem;
+      margin-right: -0.35rem;
+      scrollbar-width: thin;
+      scrollbar-color: var(--stroke-strong) transparent;
+    }
+
+    .itinerary__scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .itinerary__scroll::-webkit-scrollbar-thumb {
+      background: var(--stroke-strong);
+      border-radius: 99px;
+    }
+
+    .itinerary__list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      position: relative;
+    }
+
+    .itinerary__list::before {
+      content: "";
+      position: absolute;
+      left: 15px;
+      top: 1.25rem;
+      bottom: 1.25rem;
+      width: 2px;
+      background: linear-gradient(
+        180deg,
+        var(--accent-rail) 0%,
+        var(--stroke-strong) 35%,
+        var(--stroke-strong) 65%,
+        var(--accent-air) 100%
+      );
+      opacity: 0.35;
+      border-radius: 99px;
+    }
+
+    .leg-card {
+      position: relative;
+      padding-left: 2.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .leg-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .leg-card__dot {
+      position: absolute;
+      left: 10px;
+      top: 1.1rem;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 2px solid var(--stroke-strong);
+      box-shadow: var(--shadow-sm);
+      z-index: 1;
+    }
+
+    .leg-card--train .leg-card__dot {
+      border-color: var(--accent-rail);
+      box-shadow: 0 0 0 3px var(--accent-rail-dim);
+    }
+
+    .leg-card--plane .leg-card__dot {
+      border-color: var(--accent-air);
+      box-shadow: 0 0 0 3px var(--accent-air-dim);
+    }
+
+    .leg-card--car .leg-card__dot {
+      border-color: var(--accent-car);
+      box-shadow: 0 0 0 3px var(--accent-car-dim);
+    }
+
+    .leg-card__surface {
+      background: var(--bg-card);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius-md);
+      padding: 0.875rem 1rem 1rem;
+      transition: border-color 0.2s var(--ease-out), background 0.2s var(--ease-out),
+        box-shadow 0.2s var(--ease-out);
+    }
+
+    .leg-card__surface:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--stroke-strong);
+      box-shadow: var(--shadow-md);
+    }
+
+    .leg-card__badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .badge {
+      font-size: 0.625rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+    }
+
+    .badge--train {
+      background: var(--accent-rail-dim);
+      color: var(--accent-rail);
+    }
+
+    .badge--plane {
+      background: var(--accent-air-dim);
+      color: #f5d06a;
+    }
+
+    .badge--car {
+      background: var(--accent-car-dim);
+      color: #d4c4fc;
+    }
+
+    .leg-card__route {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.35;
+      margin: 0 0 0.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.35rem 0.5rem;
+    }
+
+    .leg-card__route a {
+      color: var(--link);
+      text-decoration: none;
+      font-weight: 600;
+      border-bottom: 1px solid transparent;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .leg-card__route a:hover {
+      color: var(--link-hover);
+      border-bottom-color: rgba(124, 184, 255, 0.45);
+    }
+
+    .leg-card__route a:focus-visible {
+      outline: 2px solid var(--link);
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+
+    .leg-card__sep {
+      color: var(--text-tertiary);
+      font-weight: 500;
+      user-select: none;
+    }
+
+    .leg-card__meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 0.75rem;
+      font-size: 0.8125rem;
+      color: var(--text);
+    }
+
+    .leg-card__price {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .leg-card__meta a {
+      color: var(--link);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .leg-card__meta a:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    /* —— Map column —— */
+    .map-column {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: clamp(1rem, 2.5vw, 1.5rem);
+      padding-left: clamp(0.75rem, 2vw, 1.25rem);
+      background: var(--bg-base);
+    }
+
+    @media (max-width: 960px) {
+      .map-column {
+        order: 1;
+        padding-bottom: 0.75rem;
+      }
+    }
+
+    .map-frame {
+      flex: 1;
+      min-height: 420px;
+      position: relative;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid var(--stroke-strong);
+      box-shadow: var(--shadow-md), var(--shadow-glow);
+      background: #0a0d12;
+    }
+
+    @media (max-width: 960px) {
+      .map-frame {
+        min-height: 48vh;
+      }
+    }
+
+    #map {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #0a0d12;
+      z-index: 0;
+    }
+
+    .map-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+      margin-top: 0.875rem;
+      padding: 0 0.15rem;
+    }
+
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .map-legend__item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .map-legend__swatch {
+      width: 1.25rem;
+      height: 3px;
+      border-radius: 99px;
+      flex-shrink: 0;
+    }
+
+    .map-legend__swatch--air {
+      background: repeating-linear-gradient(
+        90deg,
+        var(--accent-air) 0,
+        var(--accent-air) 4px,
+        transparent 4px,
+        transparent 7px
+      );
+      height: 2px;
+    }
+
+    .map-legend__swatch--car {
+      background: var(--accent-car);
+      box-shadow: 0 0 10px rgba(167, 139, 250, 0.35);
+    }
+
+    .map-legend__swatch--rail {
+      background: repeating-linear-gradient(
+        90deg,
+        var(--accent-rail) 0,
+        var(--accent-rail) 5px,
+        transparent 5px,
+        transparent 8px
+      );
+      height: 3px;
+    }
+
+    .map-status {
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+      max-width: 36rem;
+      text-align: right;
+      line-height: 1.4;
+    }
+
+    @media (max-width: 960px) {
+      .map-status {
+        text-align: left;
+        max-width: none;
+      }
+    }
+
+    /* —— Leaflet: custom markers & popups —— */
+    .journey-marker-wrap {
+      background: none !important;
+      border: none !important;
+    }
+
+    .journey-marker {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 2px solid var(--text);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(255, 255, 255, 0.06);
+      transition: transform 0.2s var(--ease-out);
+    }
+
+    .leaflet-marker-icon:hover .journey-marker {
+      transform: scale(1.12);
+    }
+
+    .journey-popup .leaflet-popup-content-wrapper {
+      background: var(--bg-card);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--stroke-strong);
+      box-shadow: var(--shadow-md);
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .journey-popup .leaflet-popup-content {
+      margin: 0.75rem 1rem;
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      line-height: 1.5;
+    }
+
+    .journey-popup .leaflet-popup-content strong {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.9375rem;
+    }
+
+    .journey-popup .leaflet-popup-content a {
+      color: var(--link);
+      font-weight: 500;
+    }
+
+    .journey-popup .leaflet-popup-tip {
+      background: var(--bg-card);
+      border: 1px solid var(--stroke-strong);
+      box-shadow: none;
+    }
+
+    .journey-popup a.leaflet-popup-close-button {
+      color: var(--text-tertiary) !important;
+      font-weight: 600;
+      padding: 0.5rem 0.65rem !important;
+      width: auto !important;
+      height: auto !important;
+    }
+
+    .journey-popup a.leaflet-popup-close-button:hover {
+      color: var(--text) !important;
+    }
+
+    .leaflet-tooltip.journey-tooltip {
+      background: var(--bg-card) !important;
+      color: var(--text) !important;
+      border: 1px solid var(--stroke-strong) !important;
+      border-radius: var(--radius-sm) !important;
+      padding: 0.4rem 0.65rem !important;
+      font-family: var(--font-sans) !important;
+      font-size: 0.75rem !important;
+      font-weight: 500 !important;
+      line-height: 1.35 !important;
+      box-shadow: var(--shadow-md) !important;
+    }
+
+    .leaflet-tooltip.journey-tooltip::before {
+      display: none;
+    }
+
+    /* —— Notes —— */
+    .notes {
+      border-top: 1px solid var(--stroke);
+      background: var(--bg-elevated);
+      padding: clamp(2rem, 5vw, 3.5rem) clamp(1.25rem, 4vw, 2.5rem) clamp(2.5rem, 6vw, 4rem);
+    }
+
+    .notes__inner {
+      max-width: 42rem;
+      margin: 0 auto;
+    }
+
+    .notes__label {
+      font-family: var(--font-display);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin: 0 0 0.75rem;
+    }
+
+    .notes h2 {
+      font-family: var(--font-display);
+      font-size: clamp(1.25rem, 2.5vw, 1.5rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 0 0 1rem;
+    }
+
+    .notes-body {
+      min-height: 10rem;
+      padding: 1.25rem 1.35rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--stroke);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      line-height: 1.65;
+      font-size: 0.9375rem;
+    }
+
+    .notes-body p {
+      margin: 0 0 1rem;
+    }
+
+    .notes-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    .notes-body code {
+      font-family: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, monospace;
+      font-size: 0.84em;
+      padding: 0.12em 0.35em;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--accent-rail);
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <p class="site-header__eyebrow">Маршрут · 2026</p>
+      <h1>Vietnam — China — Kyrgyzstan</h1>
+      <p class="site-header__lead">
+        Поезд и автомобиль на карте строятся по дорожной сети (OSRM) как ориентир; перелёты — прямой линией между городами. Сейчас в маршруте только поезд и самолёт — сегмент «авто» можно добавить в данные, когда понадобится.
+      </p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="itinerary" aria-label="Этапы маршрута">
+      <div class="itinerary__head">
+        <h2 class="itinerary__title">Маршрут</h2>
+      </div>
+      <div class="itinerary__scroll">
+        <ol class="itinerary__list">
+          <li class="leg-card leg-card--train">
+            <span class="leg-card__dot" aria-hidden="true"></span>
+            <div class="leg-card__surface">
+              <div class="leg-card__badges">
+                <span class="badge badge--train">Поезд</span>
+              </div>
+              <p class="leg-card__route">
+                <a href="https://www.google.com/maps/search/tp+quy+nhơn" target="_blank" rel="noopener">Куйнён</a>
+                <span class="leg-card__sep" aria-hidden="true">→</span>
+                <a href="https://www.google.com/maps/search/Hanoi" target="_blank" rel="noopener">Ханой</a>
+              </p>
+              <div class="leg-card__meta">
+                <span class="leg-card__price">≈ 3000 ₽</span>
+              </div>
+            </div>
+          </li>
+          <li class="leg-card leg-card--train">
+            <span class="leg-card__dot" aria-hidden="true"></span>
+            <div class="leg-card__surface">
+              <div class="leg-card__badges">
+                <span class="badge badge--train">Поезд</span>
+              </div>
+              <p class="leg-card__route">
+                <a href="https://www.google.com/maps/search/Hanoi" target="_blank" rel="noopener">Ханой</a>
+                <span class="leg-card__sep" aria-hidden="true">→</span>
+                <a href="https://www.google.com/maps/search/Kunming" target="_blank" rel="noopener">Куньмин</a>
+              </p>
+              <div class="leg-card__meta">
+                <span class="leg-card__price">≈ 4000 ₽</span>
+              </div>
+            </div>
+          </li>
+          <li class="leg-card leg-card--plane">
+            <span class="leg-card__dot" aria-hidden="true"></span>
+            <div class="leg-card__surface">
+              <div class="leg-card__badges">
+                <span class="badge badge--plane">Самолёт</span>
+              </div>
+              <p class="leg-card__route">
+                <a href="https://www.google.com/maps/search/Kunming" target="_blank" rel="noopener">Куньмин</a>
+                <span class="leg-card__sep" aria-hidden="true">→</span>
+                <a href="https://www.google.com/maps/search/Lhasa" target="_blank" rel="noopener">Лхаса</a>
+              </p>
+              <div class="leg-card__meta">
+                <a href="https://www.aviasales.ru/?marker=15468.yd7233967537280472357&etext=2202.wdEbFbAj0-Iwh8YsdlgPUm50cGVic3FybWJwa3p5eHc.12d4946ac32b6a694dc266b348933f8a89cbbeb0&yclid=952476923742650367&params=KMG1805LXA1&departure_offset=29" target="_blank" rel="noopener">Aviasales</a>
+                <span class="leg-card__price">≈ 12&nbsp;000 ₽</span>
+              </div>
+            </div>
+          </li>
+          <li class="leg-card leg-card--train">
+            <span class="leg-card__dot" aria-hidden="true"></span>
+            <div class="leg-card__surface">
+              <div class="leg-card__badges">
+                <span class="badge badge--train">Поезд</span>
+              </div>
+              <p class="leg-card__route">
+                <a href="https://www.google.com/maps/search/Lhasa" target="_blank" rel="noopener">Лхаса</a>
+                <span class="leg-card__sep" aria-hidden="true">→</span>
+                <a href="https://www.google.com/maps/search/Xining+Qinghai" target="_blank" rel="noopener">Синин</a>
+              </p>
+              <div class="leg-card__meta">
+                <span class="leg-card__price">≈ 12&nbsp;000 ₽</span>
+              </div>
+            </div>
+          </li>
+          <li class="leg-card leg-card--plane">
+            <span class="leg-card__dot" aria-hidden="true"></span>
+            <div class="leg-card__surface">
+              <div class="leg-card__badges">
+                <span class="badge badge--plane">Самолёт</span>
+              </div>
+              <p class="leg-card__route">
+                <a href="https://www.google.com/maps/search/Xining+Qinghai" target="_blank" rel="noopener">Синин</a>
+                <span class="leg-card__sep" aria-hidden="true">→</span>
+                <a href="https://www.google.com/maps/search/Kashgar+Xinjiang" target="_blank" rel="noopener">Кашгар</a>
+              </p>
+              <div class="leg-card__meta">
+                <a href="https://www.trip.com/chinaflights/showfarefirst?pagesource=list&lowpricesource=lowPriceCalendar&triptype=OW&class=Y&quantity=1&childqty=0&babyqty=0&dcity=xnn&acity=khg&ddate=2026-05-10&dcityName=Xining&acityName=Kashgar%20City&airline=TV&locale=en-XX&curr=RUB" target="_blank" rel="noopener">Trip.com</a>
+                <span class="leg-card__price">≈ 13&nbsp;000 ₽</span>
+              </div>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </aside>
+
+    <div class="map-column">
+      <div class="map-frame">
+        <div id="map" role="application" aria-label="Карта маршрута"></div>
+      </div>
+      <div class="map-footer">
+        <div class="map-legend" aria-hidden="true">
+          <span class="map-legend__item">
+            <span class="map-legend__swatch map-legend__swatch--rail"></span>
+            Поезд
+          </span>
+          <span class="map-legend__item">
+            <span class="map-legend__swatch map-legend__swatch--car"></span>
+            Автомобиль
+          </span>
+          <span class="map-legend__item">
+            <span class="map-legend__swatch map-legend__swatch--air"></span>
+            Самолёт
+          </span>
+        </div>
+        <p class="map-status" id="mapStatus" role="status" aria-live="polite">Загрузка маршрутов…</p>
+      </div>
+    </div>
+  </div>
+
+  <section class="notes" aria-label="Заметки">
+    <div class="notes__inner">
+      <p class="notes__label">Дневник</p>
+      <h2>Заметки</h2>
+      <div class="notes-body">
+        <p>пупупу</p>
+        </div>
+    </div>
+  </section>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script>
+    (function () {
+      var PLACES = [
+        { id: "quynhon", name: "Quy Nhon", lat: 13.7765, lng: 109.2239, maps: "https://www.google.com/maps/search/tp+quy+nhơn" },
+        { id: "hanoi", name: "Hanoi", lat: 21.0285, lng: 105.8542, maps: "https://www.google.com/maps/search/Hanoi" },
+        { id: "kunming", name: "Kunming", lat: 25.0406, lng: 102.8329, maps: "https://www.google.com/maps/search/Kunming" },
+        { id: "lhasa", name: "Lhasa", lat: 29.652, lng: 91.1721, maps: "https://www.google.com/maps/search/Lhasa" },
+        { id: "xining", name: "Xining", lat: 36.6171, lng: 101.7782, maps: "https://www.google.com/maps/search/Xining+Qinghai" },
+        { id: "kashgar", name: "Kashgar", lat: 39.4704, lng: 75.9898, maps: "https://www.google.com/maps/search/Kashgar+Xinjiang" }
+      ];
+
+      /**
+       * mode: "train" | "car" | "fly"
+       * Поезд и авто — линия по OSRM (driving); самолёт — прямая между точками.
+       * Пример авто: { from: 2, to: 3, mode: "car", label: "Авто · …" }
+       */
+      var SEGMENTS = [
+        { from: 0, to: 1, mode: "train", label: "Поезд · ~3000 ₽" },
+        { from: 1, to: 2, mode: "train", label: "Поезд · ~4000 ₽" },
+        { from: 2, to: 3, mode: "fly", label: "Самолёт · ~12 000 ₽" },
+        { from: 3, to: 4, mode: "train", label: "Поезд · ~12 000 ₽" },
+        { from: 4, to: 5, mode: "fly", label: "Самолёт · ~13 000 ₽" }
+      ];
+
+      var LINE_STYLES = {
+        train: { color: "#3ecfc9", weight: 4, opacity: 0.88, dashArray: "10 7" },
+        car: { color: "#a78bfa", weight: 4, opacity: 0.88, dashArray: null },
+        fly: { color: "#f0b429", weight: 3, opacity: 0.92, dashArray: "12 10" }
+      };
+
+      function isGroundMode(mode) {
+        return mode === "train" || mode === "car";
+      }
+      var statusEl = document.getElementById("mapStatus");
+
+      function setStatus(text) {
+        if (statusEl) statusEl.textContent = text;
+      }
+
+      function latLng(p) {
+        return [p.lat, p.lng];
+      }
+
+      function osrmUrl(a, b) {
+        return (
+          "https://router.project-osrm.org/route/v1/driving/" +
+          a.lng +
+          "," +
+          a.lat +
+          ";" +
+          b.lng +
+          "," +
+          b.lat +
+          "?overview=full&geometries=geojson"
+        );
+      }
+
+      function fetchRoadGeometry(a, b) {
+        return fetch(osrmUrl(a, b))
+          .then(function (r) {
+            if (!r.ok) throw new Error("OSRM " + r.status);
+            return r.json();
+          })
+          .then(function (data) {
+            if (!data.routes || !data.routes[0] || !data.routes[0].geometry) {
+              throw new Error("No route");
+            }
+            var g = data.routes[0].geometry;
+            if (g.type === "LineString" && g.coordinates) {
+              return g.coordinates.map(function (c) {
+                return [c[1], c[0]];
+              });
+            }
+            throw new Error("Bad geometry");
+          });
+      }
+
+      var pinIcon = L.divIcon({
+        className: "journey-marker-wrap",
+        html: '<div class="journey-marker" aria-hidden="true"></div>',
+        iconSize: [14, 14],
+        iconAnchor: [7, 7],
+        popupAnchor: [0, -8]
+      });
+
+      var map = L.map("map", { scrollWheelZoom: true });
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap"
+      }).addTo(map);
+
+      var bounds = L.latLngBounds(PLACES.map(latLng));
+      map.fitBounds(bounds.pad(0.12));
+
+      var group = L.featureGroup().addTo(map);
+
+      PLACES.forEach(function (p) {
+        L.marker(latLng(p), { icon: pinIcon })
+          .bindPopup(
+            "<strong>" +
+              p.name +
+              '</strong><br><a href="' +
+              p.maps +
+              '" target="_blank" rel="noopener">Открыть в Google Maps</a>',
+            { className: "journey-popup", maxWidth: 260 }
+          )
+          .addTo(group);
+      });
+
+      var pending = SEGMENTS.filter(function (s) {
+        return isGroundMode(s.mode);
+      }).length;
+      var errors = [];
+
+      if (pending === 0) {
+        setStatus(
+          "Готово: бирюза (пунктир) — поезд по дорогам, фиолетовый — авто, янтарь (пунктир) — самолёт."
+        );
+      }
+
+      function maybeDone() {
+        pending -= 1;
+        if (pending <= 0) {
+          map.fitBounds(group.getBounds().pad(0.12));
+          if (errors.length) {
+            setStatus(
+              "Часть сухопутных маршрутов недоступна (OSRM) — показаны прямые: " + errors.join("; ")
+            );
+          } else {
+            setStatus(
+              "Готово: бирюза (пунктир) — поезд по дорогам, фиолетовый — авто, янтарь (пунктир) — самолёт."
+            );
+          }
+        }
+      }
+
+      SEGMENTS.forEach(function (seg) {
+        var a = PLACES[seg.from];
+        var b = PLACES[seg.to];
+        var st = LINE_STYLES[seg.mode];
+        if (!st) return;
+
+        if (seg.mode === "fly") {
+          var flyOpts = {
+            color: st.color,
+            weight: st.weight,
+            opacity: st.opacity,
+            lineCap: "round",
+            lineJoin: "round"
+          };
+          if (st.dashArray) flyOpts.dashArray = st.dashArray;
+          L.polyline([latLng(a), latLng(b)], flyOpts)
+            .bindTooltip(seg.label, { sticky: true, className: "journey-tooltip" })
+            .addTo(group);
+          return;
+        }
+
+        fetchRoadGeometry(a, b)
+          .then(function (coords) {
+            var groundOpts = {
+              color: st.color,
+              weight: st.weight,
+              opacity: st.opacity,
+              lineCap: "round",
+              lineJoin: "round"
+            };
+            if (st.dashArray) groundOpts.dashArray = st.dashArray;
+            L.polyline(coords, groundOpts)
+              .bindTooltip(seg.label, { sticky: true, className: "journey-tooltip" })
+              .addTo(group);
+          })
+          .catch(function () {
+            errors.push(a.name + "→" + b.name);
+            var fb = {
+              color: st.color,
+              weight: 3,
+              opacity: 0.55,
+              lineCap: "round",
+              lineJoin: "round",
+              dashArray: seg.mode === "car" ? "4 10" : "6 6"
+            };
+            L.polyline([latLng(a), latLng(b)], fb)
+              .bindTooltip(seg.label + " (прямая — нет данных OSRM)", {
+                sticky: true,
+                className: "journey-tooltip"
+              })
+              .addTo(group);
+          })
+          .finally(maybeDone);
+      });
+    })();
+  </script>
+</body>
+</html>
